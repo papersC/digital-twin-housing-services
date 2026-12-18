@@ -1,0 +1,5 @@
+mode,tx_per_day,events_per_tx,mean_latency_ms,p95_latency_ms,effective_events_per_sec,onchain_kb_per_day,storage_reduction_pct
+Per-Event (No Batch),2400,1,332.47,343.76,8.4,675.0,79.43
+1-Hour Merkle Batch,24,100,189.68,208.0,1476.1,6.75,99.79
+6-Hour Merkle Batch (Proposed),4,600,198.11,219.03,8480.0,1.12,99.97
+24-Hour Daily Anchor,1,2400,232.33,249.04,28924.7,0.28,99.99

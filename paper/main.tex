@@ -1,0 +1,392 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\begin{document}
+
+\title{An Agentic AI and Blockchain-Enabled Digital Twin Framework for Public Housing Services with Citizen Sentiment-Driven Demand Modelling}
+
+\author{Khaled~Adnan~Almiani%
+\thanks{K.~A.~Almiani is with the Department of Computer Information Science, Higher Colleges of Technology, Fujairah, United Arab Emirates (e-mail: [author-email@hct.ac.ae]; ORCID: [0000-0000-0000-0000]).}%
+\thanks{Manuscript prepared for submission to the \textit{IEEE Internet of Things Journal}. Code and synthetic benchmark artifacts are packaged for open reproducibility.}}
+
+\markboth{Prepared for Submission to IEEE Internet of Things Journal}%
+{Almiani: An Agentic AI and Blockchain-Enabled Digital Twin Framework for Public Housing Services}
+
+\maketitle
+
+\begin{abstract}
+Public housing authorities operate complex, multi-agency service pipelines spanning application intake, identity and land-registry verification, eligibility review, inter-agency approval, and financial allocation. Sudden policy adjustments, budget reallocations, or external crises frequently trigger severe backlogs and service-level agreement (SLA) breaches because legacy operational dashboards rely on lagging historical demand forecasts and lack tamper-evident cross-agency auditability. To address these gaps, this paper proposes the \textbf{Sentiment-Informed Agentic Blockchain Digital Twin (S-ABDT)} framework for public housing services. S-ABDT integrates three synergistic pillars: (i) a \textit{citizen sentiment-driven demand model} that continuously extracts satisfaction, urgency, and policy-expectation signals from multi-channel citizen interactions as leading indicators of application surges; (ii) a \textit{multi-agent AI orchestration core} coordinating five specialized agents---sentiment analysis, demand forecasting, process-capacity optimization, counterfactual policy simulation, and crisis response---over a formal five-stage service digital twin; and (iii) a \textit{permissioned consortium blockchain layer} implementing SHA-256 Merkle state-hash anchoring, versioned AI model governance, counterfactual simulation provenance, and $k$-of-$n$ inter-agency smart contract approvals. We evaluate S-ABDT on a controlled, reproducible synthetic benchmark (30 Monte Carlo seeds $\times$ 180 simulated days) across three stress scenarios: eligibility threshold expansion, cross-initiative budget reallocation, and a compound demand surge with verification API outage. Compared against static historical forecasting and non-sentiment digital twin baselines, S-ABDT reduces demand forecasting MAPE by 48.0\% and 26.2\% (down to 8.47\%), cuts mean pipeline backlog by 80.6\% and 70.9\%, lowers mean SLA breach rates from 8.62\% to below 0.01\%, and detects compound crises an average of 1.97 days prior to physical onset (versus a 14.47-day lag for telemetry-only twins). Furthermore, 6-hour Merkle batching achieves 100\% cryptographic tamper detection with 198.11\,ms mean commit latency and a 99.97\% reduction in on-chain storage footprint (1.12\,KB/day).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Agentic AI, blockchain provenance, citizen sentiment analysis, digital twins, multi-agent systems, public housing services, smart governance.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{P}{ublic} housing programs represent one of the most fiscally intensive and socially consequential pillars of municipal and national governance. Across rapidly urbanizing regions, housing authorities must process thousands of citizen applications for housing grants, subsidized loans, land plots, and rental assistance through tightly coupled, multi-stage administrative pipelines: \textit{Intake}, \textit{Verification}, \textit{Review}, \textit{Approval}, and \textit{Allocation/Payment}. Unlike single-organization commercial workflows, public housing delivery depends on real-time interoperability among independent public entities---typically including a Housing Authority, Ministry of Finance, Municipal Land and Civil Registry, and an Independent Public Audit Office.
+
+Despite widespread digitization of citizen portals, public housing service pipelines remain brittle under policy and operational shocks. First, traditional capacity planning relies on lagging historical time-series averages that fail to anticipate non-stationary demand surges triggered by eligibility-rule announcements, subsidy reallocations, or regional emergencies. Second, while urban digital twins (UDTs) have demonstrated strong value for physical infrastructure monitoring in energy, transport, and built-environment management~\cite{alvi2025global,weil2023urban,udt_citizen2025}, far less attention has been paid to \textit{organizational service digital twins} that model socio-administrative queues, policy trade-offs, and human behavioral responses. Third, existing digital twins rarely couple continuous citizen sentiment streams---expressing urgency, dissatisfaction, and policy expectations across call centers, portals, and public channels---directly into quantitative arrival forecasting and proactive bottleneck relief~\cite{giq2022sentiment,kumi2024citizen}. Fourth, deploying autonomous or agentic AI controllers inside high-stakes public allocation systems introduces severe governance risks: without cryptographic provenance over twin states, AI model versions, counterfactual policy simulations, and cross-agency approvals, automated recommendations cannot satisfy public-sector audit, accountability, and anti-tampering mandates~\cite{suhail2022blockchain_dt,li2025blockchain_dt,olnes2017blockchain}.
+
+To bridge these gaps, this work investigates four explicit research questions:
+\begin{itemize}
+    \item \textbf{RQ1:} How can multi-dimensional citizen sentiment signals (satisfaction, urgency, and policy expectation) be formally integrated into a public housing digital twin to improve demand forecasting accuracy during non-stationary policy and crisis shocks?
+    \item \textbf{RQ2:} How can a coordinated multi-agent AI architecture autonomously orchestrate counterfactual policy simulation, dynamic stage-capacity reallocation, and early crisis triage across an end-to-end five-stage housing service pipeline?
+    \item \textbf{RQ3:} How can a permissioned consortium blockchain guarantee immutable provenance for digital twin state snapshots, versioned AI models, policy-simulation proofs, and $k$-of-$n$ inter-agency approvals without imposing prohibitive latency or on-chain storage overhead?
+    \item \textbf{RQ4:} What are the quantitative performance, resilience, and auditability trade-offs of each architectural component when evaluated under controlled policy-change and compound-crisis scenarios?
+\end{itemize}
+
+This paper makes four primary contributions:
+\begin{enumerate}
+    \item \textbf{Formal Sentiment-Informed Service Digital Twin Model:} We formulate a discrete-time state-space digital twin of a five-stage public housing service pipeline coupled with a sentiment-augmented arrival model that leverages citizen urgency, expectation, and satisfaction signals as leading demand indicators.
+    \item \textbf{Closed-Loop Multi-Agent Orchestration:} We design an agentic AI control loop coordinating five specialized agents ($\mathcal{A}_{\text{sent}}$, $\mathcal{A}_{\text{dem}}$, $\mathcal{A}_{\text{cap}}$, $\mathcal{A}_{\text{pol}}$, and $\mathcal{A}_{\text{cris}}$) to perform continuous sensing, counterfactual what-if policy rollouts on cloned twin states, proactive capacity rebalancing, and early-warning crisis triage.
+    \item \textbf{Permissioned Blockchain Governance \& Smart Contract Architecture:} We specify a four-agency consortium provenance layer with SHA-256 Merkle state-hash batching, versioned model registration, and $k$-of-$n$ inter-agency approval smart contracts (\texttt{HousingTwinProvenance.sol}), accompanied by formal verification algorithms.
+    \item \textbf{Reproducible Synthetic Benchmark \& Ablation Evaluation:} We implement and release a modular Python benchmark evaluating four architectures across three realistic housing stress scenarios (30 Monte Carlo replications $\times$ 180 days), clearly distinguishing controlled synthetic simulation from live government records and quantifying operational gains alongside blockchain overhead.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related literature and presents a comparative gap analysis. Section~\ref{sec:architecture} introduces the S-ABDT architecture, formal state-space model, and multi-agent orchestration loop. Section~\ref{sec:blockchain} details the permissioned blockchain provenance and smart contract governance protocols. Section~\ref{sec:experiments} presents the synthetic benchmark setup, scenario results, ablation study, and ledger overhead evaluation. Section~\ref{sec:discussion} discusses public-sector governance implications, Section~\ref{sec:threats} examines threats to validity and limitations, and Section~\ref{sec:conclusion} concludes with future directions.
+
+\section{Related Work}\label{sec:related}
+
+\subsection{Urban and Public-Sector Digital Twins}
+Digital twins have evolved from asset-centric manufacturing replicas~\cite{vanderhorn2021dt} into networked, city-scale cyber-physical ecosystems~\cite{wu2021dtn,alvi2025global}. Recent systematic reviews of urban digital twins (UDTs) highlight rapid adoption in mobility, energy, and spatial planning, while identifying persistent challenges in interoperability, real-time synchronization, and socio-technical integration~\cite{weil2023urban,supianto2024urban}. Efforts such as the Internet of Twins paradigm~\cite{internet_twins2025} advance disaggregated, cloud-native orchestration across heterogeneous urban subsystems. Crucially, a 2025 systematic review of citizen-centric UDTs~\cite{udt_citizen2025} notes that although public participation is increasingly recognized, most existing UDTs focus on 3D built-environment visualization rather than real-time operational modeling of citizen-facing administrative service pipelines such as public housing allocation.
+
+\subsection{Agentic AI and Multi-Agent Policy Simulation}
+The emergence of large language models (LLMs) and autonomous agent frameworks has transformed multi-agent simulation~\cite{park2023generative,xi2025llm_agents}. Recent studies demonstrate that generative multi-agent systems can simulate stakeholder negotiations in urban rezoning and participatory planning~\cite{atde2026urban_agents} and support interactive counterfactual policy exploration under deep uncertainty, as exemplified by the \textit{WhatIf} framework for emergency preparedness~\cite{whatif2026uist}. However, existing agentic policy simulators operate primarily as offline advisory sandboxes disconnected from live service telemetry, dynamic queue-capacity optimization, and cryptographic governance enforcement.
+
+\subsection{Blockchain-Enabled Digital Twins and Public Governance}
+Integrating distributed ledger technologies (DLTs) with digital twins addresses critical trust, data provenance, and anti-tampering gaps~\cite{yaqoob2020blockchain_dt,hasan2020blockchain_dt,suhail2022blockchain_dt}. Comprehensive surveys by Li~\textit{et al.}~\cite{li2025blockchain_dt} and recent systematic reviews~\cite{jnca2024dt_dlt,scs2026blockchain_dt} confirm that permissioned blockchains---particularly Hyperledger Fabric~\cite{androulaki2018fabric} and consortium EVM ledgers---are strongly preferred over public proof-of-work networks due to deterministic finality, role-based access control, and throughput. Applied blockchain-twin architectures have been demonstrated in vehicular collaborative networks~\cite{mnet2024vehicular}, consumer electronics governance~\cite{tce2024governance}, metaverse supply chains~\cite{tce2024metaverse}, and cross-organizational industrial data governance using Hyperledger Fabric and IPFS~\cite{serp4iot2026gov}. In public administration, \O{}lnes~\textit{et al.}~\cite{olnes2017blockchain} established that permissioned ledgers enhance inter-agency transparency and auditability when paired with clear institutional governance. Yet, prior blockchain-twin studies do not anchor versioned agentic AI policies alongside citizen-sentiment-driven service state transitions.
+
+\subsection{Citizen Sentiment Analysis in Public Services}
+Natural language processing (NLP) and deep learning models are increasingly deployed to mine citizen feedback from e-government portals, mobile applications, and social platforms~\cite{giq2022sentiment,aliguliyev2022measuring,kulkarni2024egov}. Recent studies apply transformer-based topic modeling and Bi-LSTM classifiers to uncover municipal service concerns including housing, identity verification, and healthcare~\cite{kumi2024citizen,access2025ukgov,isitia2025bilstm}, while Al~Jurdi~\textit{et al.}~\cite{aljurdi2023cim} explored embedding citizen feelings into city information modeling. Nevertheless, citizen sentiment in prior literature is treated predominantly as a retrospective evaluation metric (post-hoc satisfaction reporting) rather than a real-time exogenous predictor driving closed-loop demand forecasting and automated crisis triage inside an operational digital twin.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Gap Analysis of Representative Literature Against the Proposed S-ABDT Framework}
+\label{tab:related_gap}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Study / Framework} & \textbf{Domain} & \textbf{Service DT} & \textbf{Agentic AI} & \textbf{Sentiment Forecast} & \textbf{BC Provenance} & \textbf{Inter-Agency Gov.} \\
+\midrule
+Alvi~\textit{et al.} (2025)~\cite{alvi2025global} & Smart Cities (Survey) & Partial & \texttimes & \texttimes & \texttimes & \texttimes \\
+Weil~\textit{et al.} (2023)~\cite{weil2023urban} & Urban Digital Twins & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+Hasan~\textit{et al.} (2020)~\cite{hasan2020blockchain_dt} & Industrial DT Creation & \texttimes & \texttimes & \texttimes & \checkmark & Partial \\
+Suhail~\textit{et al.} (2022)~\cite{suhail2022blockchain_dt} & Industrial CPS & \texttimes & \texttimes & \texttimes & \checkmark & Partial \\
+Li~\textit{et al.} (2025)~\cite{li2025blockchain_dt} & Blockchain-DT (Survey) & Partial & \texttimes & \texttimes & \checkmark & Partial \\
+SERP4IoT (2026)~\cite{serp4iot2026gov} & Cross-Org Industrial DT & \texttimes & \texttimes & \texttimes & \checkmark & \checkmark \\
+Gao~\textit{et al.} (2025)~\cite{atde2026urban_agents} & Urban Rezoning & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+WhatIf (2026)~\cite{whatif2026uist} & Emergency Policy Sim & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+Kumi~\textit{et al.} (2024)~\cite{kumi2024citizen} & Municipal Concerns & \texttimes & \texttimes & Retrospective & \texttimes & \texttimes \\
+Al~Jurdi~\textit{et al.} (2023)~\cite{aljurdi2023cim} & City Info Modeling & \texttimes & \texttimes & Retrospective & \texttimes & \texttimes \\
+\midrule
+\textbf{Proposed S-ABDT} & \textbf{Public Housing} & \textbf{\checkmark (5-Stage)} & \textbf{\checkmark (5 Agents)} & \textbf{\checkmark (Closed-Loop)} & \textbf{\checkmark (Merkle)} & \textbf{\checkmark ($k$-of-$n$)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Table~\ref{tab:related_gap} synthesizes these gaps. No existing framework simultaneously unifies a multi-stage public housing service digital twin, closed-loop citizen sentiment-driven demand modeling, multi-agent policy and crisis orchestration, and permissioned blockchain provenance with inter-agency smart contract governance.
+
+\section{System Architecture and Formal Digital Twin Model}\label{sec:architecture}
+
+\subsection{Four-Layer S-ABDT Reference Architecture}
+Fig.~\ref{fig:architecture} illustrates the four-layer S-ABDT reference architecture designed for public housing authorities:
+\begin{enumerate}
+    \item \textbf{Layer 1 (Physical Public Housing Service Pipeline):} Captures the operational five-stage citizen service workflow: (1)~Intake, (2)~Verification, (3)~Review, (4)~Approval, and (5)~Allocation/Payment.
+    \item \textbf{Layer 2 (Citizen Sentiment \& Live Service Telemetry Bus):} Continuously ingests privacy-redacted citizen interactions (portal tickets, call-center transcripts, app reviews) via an NLP sentiment pipeline to extract aggregate daily signals $\mathbf{m}_t = (s_t, u_t, e_t)$, alongside real-time operational telemetry (stage queue depths $\mathbf{q}_t$, waiting times $\mathbf{w}_t$, external API health, and budget balance $b_t$).
+    \item \textbf{Layer 3 (Multi-Agent Digital Twin Core):} Maintains a synchronized state-space replica of Layer~1 and orchestrates five specialized agents in a closed-loop \textit{Sense--Simulate--Decide--Anchor} cycle.
+    \item \textbf{Layer 4 (Permissioned Consortium Blockchain \& Smart Contract Governance):} Anchors Merkle-batched state snapshots, versioned AI model hashes, counterfactual simulation proofs, and $k$-of-$n$ multi-agency approvals across four institutional validator nodes.
+\end{enumerate}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.91\textwidth]{figures/fig1_architecture.pdf}
+    \caption{Four-layer reference architecture of the Sentiment-Informed Agentic Blockchain Digital Twin (S-ABDT) framework for public housing services, integrating real-time citizen sentiment streams, five specialized orchestration agents, and permissioned consortium smart contract governance.}
+    \label{fig:architecture}
+\end{figure*}
+
+\subsection{Formal Five-Stage State-Space Digital Twin}
+Let $t \in \{1, 2, \dots, T\}$ index discrete daily operational epochs, and let $i \in \{1, \dots, 5\}$ denote the five sequential stages of the public housing pipeline. At epoch $t$, the digital twin state vector is defined as:
+\begin{equation}
+    \mathbf{x}_t = \big(\mathbf{q}_t, \mathbf{c}_t, \mathbf{w}_t, \mathbf{r}_t, \mathbf{m}_t, b_t\big)
+\end{equation}
+where $\mathbf{q}_t \in \mathbb{R}_+^5$ represents stage queue backlogs, $\mathbf{c}_t \in \mathbb{R}_+^5$ denotes active stage processing capacities (cases/day), $\mathbf{w}_t \in \mathbb{R}_+^5$ denotes estimated stage waiting times, $\mathbf{r}_t \in [0,1]^5$ captures stage SLA breach ratios, $\mathbf{m}_t = (s_t, u_t, e_t)$ is the citizen sentiment vector, and $b_t \in \mathbb{R}_+$ is the remaining program budget.
+
+Let $\lambda_t$ be the exogenous citizen application arrival rate into Stage~1 (Intake), $\eta_i \in (0,1]$ be the stage pass-through rate (accounting for incomplete or ineligible applications), $\phi_t \in (0,1]$ be an exogenous verification API availability factor (e.g., $\phi_t = 0.50$ during a land-registry outage), and $\kappa_t \ge 1$ be a review complexity multiplier induced by policy reallocations. Under emergency triage indicator $\tau_t \in \{0,1\}$ (which activates automated pre-screening and verification fallback multipliers $\alpha_i^{\text{tr}} \ge 1$), the effective capacity $\tilde{c}_{i,t}$ is:
+\begin{equation}
+    \tilde{c}_{i,t} = c_{i,t} \cdot \left(\phi_t^{\mathbb{I}[i=2]}\right) \cdot \left(\kappa_t^{-\mathbb{I}[i=3]}\right) \cdot \left(\alpha_i^{\text{tr}}\right)^{\tau_t}.
+\end{equation}
+
+The discrete-time queue transition for stage $i \in \{1, \dots, 5\}$ follows:
+\begin{align}
+    p_{i,t} &= \min\big(q_{i,t-1} + a_{i,t},\; \tilde{c}_{i,t}\big), \\
+    q_{i,t} &= q_{i,t-1} + a_{i,t} - p_{i,t},
+\end{align}
+where $a_{1,t} = \lambda_t$ and $a_{i,t} = \eta_{i-1} p_{i-1,t}$ for $i \ge 2$. Following Little's Law, the expected stage sojourn wait and normalized SLA breach rate against stage target $W_i^{\text{SLA}}$ are:
+\begin{equation}
+    w_{i,t} = \frac{q_{i,t}}{\max(\tilde{c}_{i,t}, 1)}, \qquad r_{i,t} = \operatorname{clip}\!\left(\frac{w_{i,t} - W_i^{\text{SLA}}}{W_i^{\text{SLA}}},\, 0,\, 1\right).
+\end{equation}
+Finally, program budget evolves as $b_t = \max\big(0,\; b_{t-1} - \mu_{\text{grant}} p_{5,t}\big)$, where $\mu_{\text{grant}}$ denotes the mean financial disbursement per completed allocation.
+
+\subsection{Citizen Sentiment-Augmented Demand Model}
+Citizen interactions across service portals, call centers, and municipal channels exhibit measurable behavioral shifts 2--5 days \textit{before} formal application volume spikes occur (e.g., following media briefings on eligibility changes or emergent regional distress). From privacy-sanitized interaction streams, the Sentiment-Analysis Agent ($\mathcal{A}_{\text{sent}}$) computes three normalized daily signals: satisfaction polarity $s_t \in [-1,1]$, urgency intensity $u_t \in [0,1]$, and policy-expectation index $e_t \in [0,1]$.
+
+Let $\lambda^{\text{base}}_t$ capture seasonal baseline demand (weekly and monthly periodicities) and $\Delta \pi_t$ represent scheduled policy-shock magnitude. Given recent smoothed sentiment $(\bar{s}_t, \bar{u}_t, \bar{e}_t)$ relative to nominal baselines $(s_0, u_0, e_0)$, the Demand-Forecasting Agent ($\mathcal{A}_{\text{dem}}$) predicts daily arrivals $\hat{\lambda}_{t}$ as:
+\begin{equation}\label{eq:sent_demand}
+\begin{aligned}
+    \hat{\lambda}_t^{\text{sent}} &= \lambda^{\text{base}}_t \exp\!\Big(\beta_u (\bar{u}_t - u_0) + \beta_e (\bar{e}_t - e_0) \\
+    &\qquad\qquad\quad - \beta_s (\bar{s}_t - s_0)\Big) + \gamma_{\text{pol}} \Delta \pi_t,
+\end{aligned}
+\end{equation}
+blended with short-horizon observed arrival feedback $\bar{\lambda}_{t-3:t-1}$ via $\hat{\lambda}_t = \omega \hat{\lambda}_t^{\text{sent}} + (1-\omega)\bar{\lambda}_{t-3:t-1}$ (with $\omega = 0.82$). Because $(\bar{u}_t, \bar{e}_t, \bar{s}_t)$ lead physical queue arrivals, (\ref{eq:sent_demand}) anticipates demand regime shifts ahead of purely autoregressive telemetry models.
+
+\subsection{Multi-Agent Coordination Loop}
+Five specialized agents coordinate within each daily epoch:
+\begin{itemize}
+    \item \textbf{Sentiment-Analysis Agent ($\mathcal{A}_{\text{sent}}$):} Computes composite citizen distress and expectation shift score $\sigma_t = 0.45 u_t + 0.35 e_t + 0.20 \max(0, -s_t)$.
+    \item \textbf{Demand-Forecasting Agent ($\mathcal{A}_{\text{dem}}$):} Produces $\hat{\lambda}_t$ via (\ref{eq:sent_demand}) and propagates expected inflow $\hat{a}_{i,t}$ downstream.
+    \item \textbf{Process-Capacity \& Bottleneck Agent ($\mathcal{A}_{\text{cap}}$):} Solves a constrained dynamic staffing reallocation across the five stages:
+    \begin{equation}
+        c_{i,t} = \frac{\max\big(0.75 c_i^{\text{base}},\; \frac{L_{i,t}}{\sum_j L_{j,t}} C_t^{\text{pool}}\big)}{\sum_k \max\big(0.75 c_k^{\text{base}},\; \frac{L_{k,t}}{\sum_j L_{j,t}} C_t^{\text{pool}}\big)} C_t^{\text{pool}},
+    \end{equation}
+    where $L_{i,t} = \hat{a}_{i,t} + 0.45 q_{i,t-1}$ is stage pressure and $C_t^{\text{pool}}$ activates a $+14\%$ cross-agency flex pool when $\sigma_t > 0.38$ or $\hat{\lambda}_t > 1.20 \lambda^{\text{nom}}$.
+    \item \textbf{Policy-Simulation Agent ($\mathcal{A}_{\text{pol}}$):} Clones $\mathbf{x}_{t-1}$ and executes a $H$-day ($H=7$) counterfactual rollout under candidate $(\mathbf{c}_t, \hat{\lambda}_t)$ to estimate maximum projected SLA breach risk $\rho_t^{\text{sim}}$.
+    \item \textbf{Crisis-Response Agent ($\mathcal{A}_{\text{cris}}$):} Triggers early-warning emergency triage ($\tau_t = 1$) whenever $\sigma_t \ge 0.44$, $\rho_t^{\text{sim}} \ge 0.35$, or $\max_i (w_{i,t-1}/W_i^{\text{SLA}}) > 1.25$.
+\end{itemize}
+
+Algorithm~\ref{alg:orchestration} formalizes the closed-loop orchestration cycle.
+
+\begin{algorithm}[t]
+\caption{S-ABDT Closed-Loop Multi-Agent Orchestration}
+\label{alg:orchestration}
+\begin{algorithmic}[1]
+\Require Twin state $\mathbf{x}_{t-1}$, sentiment stream $\mathbf{m}_t$, policy delta $\Delta\pi_t$, model version $v_m$
+\Ensure Updated state $\mathbf{x}_t$, control action $(\mathbf{c}_t, \tau_t)$, on-chain anchor receipt $\mathcal{R}_t$
+\State $\sigma_t \gets \mathcal{A}_{\text{sent}}.\text{ComputeShiftScore}(\mathbf{m}_t)$
+\State $\hat{\lambda}_t \gets \mathcal{A}_{\text{dem}}.\text{Forecast}(\mathbf{m}_{t-2:t}, \lambda_{t-3:t-1}, \Delta\pi_t)$ \Comment{Eq.~(\ref{eq:sent_demand})}
+\State $\mathbf{c}_t \gets \mathcal{A}_{\text{cap}}.\text{OptimizeCapacity}(\mathbf{q}_{t-1}, \hat{\lambda}_t, \sigma_t)$
+\State $\rho_t^{\text{sim}} \gets \mathcal{A}_{\text{pol}}.\text{CounterfactualRollout}(\text{clone}(\mathbf{x}_{t-1}), \hat{\lambda}_t, \mathbf{c}_t, H\!=\!7)$
+\State $\tau_t \gets \mathcal{A}_{\text{cris}}.\text{EvaluateTrigger}(\sigma_t, \rho_t^{\text{sim}}, \mathbf{w}_{t-1})$
+\If{$\tau_t = 1$ \textbf{or} $\Delta\pi_t > 0$ \textbf{or} $\sum_i c_{i,t} > C^{\text{base}}$}
+    \State Submit proposal $(H(\mathbf{c}_t, \tau_t), H(\rho_t^{\text{sim}}))$ to consortium smart contract for $k$-of-$n$ approval
+\EndIf
+\State $\mathbf{x}_t \gets \text{DigitalTwin.Step}(\mathbf{x}_{t-1}, \lambda_t, \mathbf{c}_t, \tau_t)$
+\State $\mathcal{R}_t \gets \text{Ledger.AnchorMerkleBatch}(\mathbf{x}_t, \mathbf{m}_t, v_m, \rho_t^{\text{sim}})$
+\State \Return $(\mathbf{x}_t, \mathbf{c}_t, \tau_t, \mathcal{R}_t)$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Permissioned Blockchain Provenance and Smart Contract Governance}\label{sec:blockchain}
+
+\subsection{Consortium Topology and Off-Chain/On-Chain Separation}
+Public housing agencies cannot expose raw citizen personally identifiable information (PII) or high-frequency operational logs directly on a shared ledger. Following privacy-by-design principles and DLT-DT architectural best practices~\cite{jnca2024dt_dlt,serp4iot2026gov}, S-ABDT deploys a permissioned consortium blockchain (modeled on Hyperledger Besu IBFT~2.0 / Hyperledger Fabric Raft~\cite{androulaki2018fabric}) operated by $n=4$ institutional validator nodes: (1)~Public Housing Authority, (2)~Ministry of Finance, (3)~Municipal Land \& Civil Registry, and (4)~Independent Public Audit Office. All raw case records and NLP transcripts remain encrypted in agency-controlled off-chain storage; only compact cryptographic commitments (SHA-256 Merkle roots, model hashes, and approval receipts, totaling 256--320 bytes per anchor) are committed on-chain.
+
+\subsection{Smart Contract Governance Primitives}
+We implement the governance layer in \texttt{HousingTwinProvenance.sol} (Solidity \texttt{\^{}0.8.20}), exposing four core institutional mechanisms:
+\begin{enumerate}
+    \item \textbf{Versioned Model Registry (\texttt{registerModelVersion}):} Every forecasting model weight bundle and agent orchestration configuration must be cryptographically hashed ($h_{\text{model}}$) and registered by an authorized agency before the twin orchestrator is permitted to reference it in an on-chain state anchor. This prevents silent or unauthorized AI policy drift.
+    \item \textbf{Merkle-Batched State Anchoring (\texttt{anchorTwinState}):} At fixed batch intervals (6-hour epochs in the proposed configuration), the orchestrator constructs a binary SHA-256 Merkle tree over off-chain telemetry batches, digital twin state snapshots $\mathbf{x}_t$, sentiment digests $H(\mathbf{m}_t)$, and policy-simulation outputs $H(\rho_t^{\text{sim}})$, chaining each root to the previous anchor hash $h_{\text{prev}}$.
+    \item \textbf{Inter-Agency Quorum Governance (\texttt{proposePolicyAction}, \texttt{approvePolicyAction}):} High-impact interventions---including eligibility threshold modifications, cross-initiative budget reallocations, or emergency triage activations---require $k$-of-$n$ ($k=3, n=4$) cryptographic endorsements backed by the hash of the Policy-Simulation Agent's counterfactual proof.
+    \item \textbf{Tamper-Evident Audit Verification (\texttt{verifyStateIntegrity}):} Any auditor can recompute the Merkle root from off-chain archives and verify exact cryptographic equivalence against the immutable on-chain anchor in $O(1)$ view-call complexity.
+\end{enumerate}
+
+Algorithm~\ref{alg:blockchain} summarizes the Merkle-batched anchoring and inter-agency verification workflow.
+
+\begin{algorithm}[t]
+\caption{Merkle-Batched State Anchoring and $k$-of-$n$ Governance}
+\label{alg:blockchain}
+\begin{algorithmic}[1]
+\Require Batch of $B$ off-chain twin events $\mathcal{E}_t$, active model hash $h_{\text{model}}$, previous anchor $h_{\text{prev}}$, quorum $k$
+\Ensure Immutable on-chain anchor record $\mathcal{R}_t$
+\If{\textbf{not} $\text{ModelRegistry}[h_{\text{model}}].\text{active}$}
+    \State \textbf{revert} ``Unregistered AI model version''
+\EndIf
+\State Compute leaf hashes $\ell_j \gets \text{SHA256}(\mathcal{E}_{t,j})$ for $j = 1, \dots, B$
+\State $r_{\text{merkle}} \gets \text{BuildMerkleRoot}(\{\ell_1, \dots, \ell_B\}, h_{\text{prev}})$
+\If{Proposal $p$ requires inter-agency governance}
+    \State Collect distinct agency signatures $S_p$ from consortium nodes
+    \State \textbf{require} $|S_p| \ge k$ \Comment{e.g., 3-of-4 agencies}
+    \State Emit \texttt{ProposalExecuted}$(p, \text{timestamp})$
+\EndIf
+\State $h_{\text{new}} \gets \text{Keccak256}(\text{epoch}, r_{\text{merkle}}, h_{\text{sent}}, h_{\text{model}}, h_{\text{prev}})$
+\State Commit $\mathcal{R}_t = (\text{epoch}, r_{\text{merkle}}, h_{\text{model}}, h_{\text{new}})$ via IBFT~2.0 consensus
+\State \Return $\mathcal{R}_t$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experimental Setup and Synthetic Benchmark Results}\label{sec:experiments}
+
+\subsection{Controlled Synthetic Benchmark Design}
+\textit{Integrity Note:} To ensure complete reproducibility and avoid exposing sensitive citizen records, all experiments are conducted on a \textbf{controlled synthetic benchmark} implemented in Python (\texttt{scripts/sim\_digital\_twin\_housing.py}). No live or proprietary government citizen records are used.
+
+Each experiment simulates $T=180$ operational days across 30 independent Monte Carlo random seeds (5,400 simulated days per architecture-scenario pair). Nominal baseline daily arrivals follow $\lambda^{\text{nom}} = 120$ applications/day with weekly ($\pm 12\%$) and monthly ($\pm 8\%$) seasonalities. Base five-stage capacities are set to $\mathbf{c}^{\text{base}} = [150, 138, 132, 135, 145]$ cases/day with stage SLA targets $\mathbf{W}^{\text{SLA}} = [2, 4, 5, 4, 3]$ days, stage pass-through rates $\boldsymbol{\eta} = [0.96, 0.94, 0.90, 0.95, 1.00]$, initial budget $b_0 = \$45.0$\,M, and mean disbursement $\mu_{\text{grant}} = \$1.85\text{k}$.
+
+We evaluate three policy and crisis stress scenarios:
+\begin{itemize}
+    \item \textbf{S1 (Eligibility Threshold Shift):} A public briefing on Day~40 triggers a rapid citizen expectation surge ($e_t$), followed on Day~45 by formal eligibility expansion generating a $+55\%$ application wave through Day~85.
+    \item \textbf{S2 (Budget Reallocation Across Initiatives):} Rumors on Day~70 precede a Day~75 reallocation of 25\% of housing loan funds into subsidized rental/maintenance grants, increasing Stage~3 (Review) processing complexity by $+32\%$ ($\kappa_t = 1.32$) while shifting citizen satisfaction downward.
+    \item \textbf{S3 (Compound Crisis --- Demand Surge + Verification Outage):} Citizen urgency spikes on Day~106 ahead of a Day~110 regional housing relief surge ($+75\%$ demand) coinciding with a 6-day inter-agency land-registry API outage (Days~110--116) that cuts Stage~2 (Verification) capacity by 50\% ($\phi_t = 0.50$).
+\end{itemize}
+
+We compare four architectures to isolate the contribution of each pillar:
+\begin{enumerate}
+    \item \textbf{Static-HF:} 28-day trailing historical average forecast with fixed base staffing.
+    \item \textbf{DT-Base (No Sentiment):} Telemetry-only digital twin using exponentially weighted moving average (EWMA) forecasting and reactive post-breach capacity rebalancing.
+    \item \textbf{Agentic-DT (No BC):} Full multi-agent orchestration and sentiment-augmented demand forecasting, but without blockchain state anchoring or smart contract governance (ablation baseline).
+    \item \textbf{Proposed S-ABDT:} Complete sentiment-informed agentic digital twin integrated with 4-node permissioned blockchain Merkle anchoring and $3$-of-$4$ smart contract governance.
+\end{enumerate}
+
+\subsection{Demand Forecasting Accuracy (RQ1)}
+Fig.~\ref{fig:demand_forecast} illustrates demand forecasting trajectories during Scenario~S1 and compares Mean Absolute Percentage Error (MAPE) across all three scenarios. In Fig.~\ref{fig:demand_forecast}(a), citizen expectation $e_t$ (shaded curve) rises sharply on Day~40 immediately after the policy announcement, enabling S-ABDT to ramp up predicted arrivals \textit{before} the physical surge hits on Day~45. By contrast, Static-HF lags by nearly two weeks and DT-Base reacts only after arrival telemetry spikes.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.91\textwidth]{figures/fig2_demand_forecast.pdf}
+    \caption{Demand forecasting performance on the synthetic housing benchmark (30 seeds): (a) S1 eligibility threshold shift trajectory showing citizen expectation $e_t$ leading the Day~45 surge; (b) Mean Absolute Percentage Error (MAPE, $\pm 1\sigma$) across Scenarios S1--S3.}
+    \label{fig:demand_forecast}
+\end{figure*}
+
+As quantified in Table~\ref{tab:scenario_metrics} and Table~\ref{tab:ablation}, S-ABDT achieves an average MAPE of \textbf{8.47\%} (RMSE 14.07) across S1--S3, compared to \textbf{11.48\%} (RMSE 20.16) for DT-Base and \textbf{16.28\%} (RMSE 30.74) for Static-HF---representing a \textbf{48.0\% error reduction} over static historical forecasting and a \textbf{26.2\% reduction} over a non-sentiment digital twin.
+
+\begin{table*}[t]
+\centering
+\caption{Scenario-by-Scenario Quantitative Performance on the Synthetic Benchmark (Mean over 30 Seeds $\times$ 180 Days)}
+\label{tab:scenario_metrics}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Architecture} & \textbf{MAPE (\%)} & \textbf{Mean Backlog} & \textbf{Peak Backlog} & \textbf{SLA Breach (\%)} & \textbf{Crisis Lead (d)} & \textbf{Tamper Det. (\%)} \\
+\midrule
+\multirow{4}{*}{\textbf{S1: Eligibility Shift}}
+ & Static-HF & 15.79 & 435.45 & 1,342.22 & 6.02 & --- & 0.0 \\
+ & DT-Base (No Sent.) & 11.14 & 355.48 & 1,406.27 & 0.52 & --- & 0.0 \\
+ & Agentic-DT (No BC) & \textbf{8.33} & \textbf{60.57} & \textbf{521.14} & \textbf{0.00} & --- & 0.0 \\
+ & \textbf{Proposed S-ABDT} & \textbf{8.33} & \textbf{60.57} & \textbf{521.14} & \textbf{0.00} & --- & \textbf{100.0} \\
+\midrule
+\multirow{4}{*}{\textbf{S2: Budget Realloc.}}
+ & Static-HF & 15.09 & 889.42 & 2,357.87 & 12.93 & --- & 0.0 \\
+ & DT-Base (No Sent.) & 11.10 & 446.56 & 1,529.62 & 0.69 & --- & 0.0 \\
+ & Agentic-DT (No BC) & \textbf{8.33} & \textbf{113.73} & \textbf{666.45} & \textbf{0.00} & --- & 0.0 \\
+ & \textbf{Proposed S-ABDT} & \textbf{8.33} & \textbf{113.73} & \textbf{666.45} & \textbf{0.00} & --- & \textbf{100.0} \\
+\midrule
+\multirow{4}{*}{\textbf{S3: Compound Crisis}}
+ & Static-HF & 17.95 & 495.61 & 1,873.78 & 6.93 & $-18.00$ & 0.0 \\
+ & DT-Base (No Sent.) & 12.21 & 409.81 & 1,963.23 & 1.48 & $-14.47$ & 0.0 \\
+ & Agentic-DT (No BC) & \textbf{8.75} & \textbf{178.77} & \textbf{1,280.59} & \textbf{0.0006} & \textbf{+1.97} & 0.0 \\
+ & \textbf{Proposed S-ABDT} & \textbf{8.75} & \textbf{178.77} & \textbf{1,280.59} & \textbf{0.0006} & \textbf{+1.97} & \textbf{100.0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{Bottleneck Relief and Crisis Mitigation Lead Time (RQ2)}
+Fig.~\ref{fig:crisis_bottleneck} presents pipeline dynamics during the S3 compound crisis (demand surge + 6-day 50\% Verification API outage). Because $\mathcal{A}_{\text{sent}}$ detects rising citizen distress on Days~106--108 and $\mathcal{A}_{\text{pol}}$ projects imminent SLA violations via 7-day counterfactual rollouts, $\mathcal{A}_{\text{cris}}$ activates emergency triage and capacity rebalancing an average of \textbf{+1.97 days prior to physical onset} (Day~110). Conversely, DT-Base waits until physical queues cross SLA thresholds, lagging \textbf{14.47 days after onset}, while Static-HF never triggers mitigation. Consequently, S-ABDT reduces S3 peak backlog by \textbf{34.8\%} relative to DT-Base (1,280.59 vs. 1,963.23 cases), clears the backlog over two weeks faster, and suppresses mean SLA breach rates during S3 from 6.93\% (Static-HF) and 1.48\% (DT-Base) down to 0.0006\%.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.91\textwidth]{figures/fig3_crisis_bottleneck.pdf}
+    \caption{Compound crisis resilience in Scenario S3 (Day~110 demand surge + 6-day 50\% Verification API outage): (a) total five-stage queue backlog showing S-ABDT's early-warning lead time; (b) mean stage SLA breach rate across architectures.}
+    \label{fig:crisis_bottleneck}
+\end{figure*}
+
+\subsection{Architectural Ablation Study (RQ4)}
+Table~\ref{tab:ablation} aggregates performance across all three scenarios to isolate each component's contribution. Adding a telemetry-only digital twin (DT-Base vs. Static-HF) reduces backlog by 33.4\% and SLA breaches from 8.62\% to 0.90\%, confirming the baseline value of reactive digital twinning. Adding citizen sentiment signals and multi-agent orchestration (Agentic-DT vs. DT-Base) yields the largest operational leap: an additional 26.2\% MAPE reduction, 70.9\% backlog reduction (403.95 $\rightarrow$ 117.69 cases), and near-elimination of SLA breaches (0.90\% $\rightarrow$ 0.0002\%). However, Agentic-DT without blockchain provides \textbf{0\% cryptographic tamper detection} when subjected to simulated off-chain twin-state or model-version tampering. Incorporating the permissioned blockchain layer in \textbf{S-ABDT} preserves 100\% of the operational performance gains while elevating tamper detection to \textbf{100\%} at a negligible operational anchoring latency of 228.93\,ms per daily governance commit.
+
+\begin{table*}[t]
+\centering
+\caption{Ablation Study Averaged Across Scenarios S1--S3 (30 Seeds $\times$ 180 Days)}
+\label{tab:ablation}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Architecture} & \textbf{MAPE (\%)} & \textbf{RMSE} & \textbf{Mean Backlog} & \textbf{Mean Wait (d)} & \textbf{SLA Breach (\%)} & \textbf{Anchor Lat. (ms)} & \textbf{Tamper Det. (\%)} \\
+\midrule
+Static-HF & 16.28 & 30.74 & 606.83 & 0.90 & 8.62 & --- & 0.0 \\
+DT-Base (No Sentiment) & 11.48 & 20.16 & 403.95 & 0.57 & 0.90 & --- & 0.0 \\
+Agentic-DT (No BC) & \textbf{8.47} & \textbf{14.07} & \textbf{117.69} & \textbf{0.15} & \textbf{0.0002} & --- & 0.0 \\
+\textbf{Proposed S-ABDT} & \textbf{8.47} & \textbf{14.07} & \textbf{117.69} & \textbf{0.15} & \textbf{0.0002} & \textbf{228.93} & \textbf{100.0} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Blockchain Anchoring Overhead and Scalability (RQ3)}
+To evaluate ledger scalability under realistic municipal event volumes (2,400 telemetry, sentiment, and agent events/day at 1.4\,KB raw JSON each, totaling 3,281.25\,KB/day off-chain), Table~\ref{tab:blockchain_bench} and Fig.~\ref{fig:blockchain_overhead} benchmark four anchoring granularities on the 4-node IBFT~2.0 consortium ledger.
+
+\begin{table}[t]
+\centering
+\caption{Permissioned Blockchain Anchoring Overhead Across Batching Modes (2,400 Raw Events/Day)}
+\label{tab:blockchain_bench}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Batching Mode} & \textbf{Mean/P95 (ms)} & \textbf{Eff. EPS} & \textbf{On-Chain} & \textbf{Red. (\%)} \\
+\midrule
+Per-Event (No Batch) & 332.5 / 343.8 & 8.4 & 675.00 KB/d & 79.43\% \\
+1-Hr Merkle Batch & 189.7 / 208.0 & 1,476.1 & 6.75 KB/d & 99.79\% \\
+\textbf{6-Hr Batch (Prop.)} & \textbf{198.1 / 219.0} & \textbf{8,480.0} & \textbf{1.12 KB/d} & \textbf{99.97\%} \\
+24-Hr Daily Anchor & 232.3 / 249.0 & 28,924.7 & 0.28 KB/d & 99.99\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.91\textwidth]{figures/fig4_blockchain_overhead.pdf}
+    \caption{Permissioned consortium blockchain overhead across Merkle batching intervals (4 validator nodes, 3-of-4 quorum): (a) mean and P95 commit latency; (b) daily on-chain storage footprint (logarithmic scale) with percentage reduction relative to raw off-chain telemetry.}
+    \label{fig:blockchain_overhead}
+\end{figure*}
+
+Per-event anchoring suffers consensus queueing contention (332.47\,ms mean latency, 675.00\,KB/day). In contrast, the proposed \textbf{6-hour Merkle batching} achieves \textbf{198.11\,ms mean latency} (219.03\,ms P95), scales effective anchored throughput to \textbf{8,480 events/sec}, and compresses on-chain state to \textbf{1.12\,KB/day}---a \textbf{99.97\% storage reduction} while preserving four intra-day audit checkpoints.
+
+\section{Discussion and Governance Implications}\label{sec:discussion}
+
+\subsection{Ex-Ante Policy Stress Testing Before Public Enactment}
+A central operational advantage of S-ABDT is shifting public housing administration from reactive firefighting to \textit{ex-ante policy stress testing}. By enabling $\mathcal{A}_{\text{pol}}$ to run counterfactual simulations over cloned live twin states prior to enacting eligibility expansions (S1) or budget shifts (S2), executives can quantify staffing gaps and fiscal burn rates before announcing policy changes. Anchoring each simulation proof on-chain creates an auditable institutional record demonstrating that equity and capacity impacts were systematically evaluated.
+
+\subsection{Inter-Agency Trust and Human-in-the-Loop Accountability}
+In public housing, automated decisions directly affect citizen livelihoods. S-ABDT deliberately avoids unconstrained AI autonomy: while agents proactively forecast demand and compute optimal staffing allocations, high-impact actions (emergency triage activation, flex-pool expenditure, or eligibility parameter updates) are gated by the $k$-of-$n$ consortium smart contract. Requiring independent sign-off from at least three of four agencies (Housing, Finance, Land Registry, Audit) enforces separation of duties while preserving sub-second cryptographic finality once officials endorse a proposal.
+
+\subsection{Privacy-Preserving Citizen Sentiment Integration}
+Extracting $(s_t, u_t, e_t)$ from citizen service interactions raises legitimate privacy considerations. S-ABDT enforces strict architectural separation: NLP extraction operates on agency-internal, PII-redacted text streams, and only aggregate cohort-level scalar indices (never individual citizen identities or raw complaints) enter the digital twin state vector or receive cryptographic digests on-chain.
+
+\section{Threats to Validity and Limitations}\label{sec:threats}
+
+Several limitations merit explicit discussion:
+\begin{enumerate}
+    \item \textbf{Construct and External Validity (Synthetic Benchmark):} Our quantitative evaluation relies on a controlled synthetic benchmark rather than live municipal housing databases. While arrival seasonality, pass-through attrition, and outage shocks were parameterized to mirror realistic administrative pipelines, empirical calibration against multi-year government housing logs remains essential prior to production deployment.
+    \item \textbf{Sentiment Signal Noise and Manipulation:} Public social media channels can be affected by coordinated astroturfing, demographic participation skew (digital divide), or dialectal/multilingual NLP errors (e.g., Arabic--English code-switching in Gulf public portals). Production deployments should weight authenticated portal tickets more heavily than unverified social streams and apply anomaly filters against sudden bot-driven sentiment spikes.
+    \item \textbf{Agentic Reasoning and Guardrails:} When LLM-backed agents are used to generate natural-language policy explanations or triage recommendations, prompt drift and hallucination pose governance risks. S-ABDT mitigates this via versioned model registration (\texttt{registerModelVersion}) and deterministic mathematical bounds on capacity reallocation, but formal verification of agentic policy constraints remains an open challenge.
+    \item \textbf{Consortium Network Assumptions:} Our blockchain latency model assumes a well-provisioned 4-node metropolitan consortium network. Wide-area cross-emirate or national deployments with higher network jitter or larger validator sets ($n > 15$) would experience increased IBFT~2.0 communication overhead, potentially favoring hierarchical Raft channels.
+\end{enumerate}
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+This paper presented \textbf{S-ABDT}, an agentic AI and permissioned blockchain-enabled digital twin framework for public housing services incorporating citizen sentiment-driven demand modeling. By unifying a formal five-stage housing service state-space twin, a sentiment-augmented forecasting engine, five cooperating autonomous agents, and a consortium smart contract provenance layer, S-ABDT bridges the gap between passive urban monitoring and trustworthy, proactive public-sector service orchestration. Controlled synthetic benchmark experiments across eligibility shifts, budget reallocations, and compound crisis scenarios demonstrated a 48.0\% reduction in demand forecasting MAPE versus static historical methods (26.2\% versus telemetry-only twins), an 80.6\% reduction in mean queue backlog, 1.97-day pre-onset crisis early warning, and 100\% cryptographic tamper detection with 198.11\,ms mean 6-hour Merkle batching latency and 99.97\% on-chain storage savings.
+
+Future work will focus on: (i) partnering with a municipal housing authority to calibrate the sentiment-demand elasticity parameters $(\beta_u, \beta_e, \beta_s)$ on anonymized historical service logs, including bilingual Arabic--English transformer sentiment extraction; (ii) integrating zero-knowledge proofs (ZKPs) so citizens can cryptographically verify fair queue ordering without revealing personal eligibility attributes; and (iii) benchmarking live Hyperledger Besu and Hyperledger Fabric deployments under multi-agency cloud-edge topologies.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
